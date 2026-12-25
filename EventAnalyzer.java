@@ -32,7 +32,6 @@ public class EventAnalyzer {
             String sensorId = arr[1];
             int second = Integer.parseInt(arr[2]);
             int temp10 = Integer.parseInt(arr[3]);
-
             Event event = new Event(
                     eventId,
                     sensorId,
@@ -56,9 +55,7 @@ public class EventAnalyzer {
             if (first && event.getTemp10() > 80) {
                 totalHotCount++;
             }
-        }
-
-        // 5. 按 sensorId 分组
+        }   // 5. 按 sensorId 分组
         HashMap<String, ArrayList<Event>> groups =
                 new HashMap<>();
 
@@ -88,7 +85,8 @@ public class EventAnalyzer {
             HashSet<String> sensorEventIds =
                     new HashSet<>();
 
-            // 当前传感器自己的高温计数器
+            ArrayList<Event> uniqueSensorEvents =
+                    new ArrayList<>();
             int sensorHotCount = 0;
 
             System.out.println("传感器：" + sensorId);
@@ -101,7 +99,13 @@ public class EventAnalyzer {
                                 event.getEventId()
                         );
 
-                if (first && event.getTemp10() > 80) {
+                if (!first) {
+                    continue;
+                }
+
+                uniqueSensorEvents.add(event);
+
+                if (event.getTemp10() > 80) {
                     sensorHotCount++;
                 }
 
@@ -111,13 +115,14 @@ public class EventAnalyzer {
                                 event.getTemp10()
                 );
             }
+            int alertCount =
+                    countAlerts(uniqueSensorEvents);
+            System.out.println("告警段数量：" + alertCount);
 
             System.out.println(
                     "原始事件数量：" +
                             sensorEvents.size()
-            );
-
-            System.out.println(
+            ); System.out.println(
                     "去重后事件数量：" +
                             sensorEventIds.size()
             );
@@ -142,5 +147,34 @@ public class EventAnalyzer {
         System.out.println(
                 "全部有效高温数量：" + totalHotCount
         );
+    }
+    public static int countAlerts(
+            ArrayList<Event> sensorEvents) {
+
+        int currentRunCount = 0;
+        int previousSecond = -1;
+        int alertCount = 0; for (Event event : sensorEvents) {
+
+            if (event.getTemp10() <=80) {
+                currentRunCount = 0;
+                continue;
+            }
+
+            if (currentRunCount == 0) {
+                currentRunCount = 1;
+            } else if  (event.getSecond() - previousSecond <= 120) {
+                currentRunCount++;
+            } else {
+                currentRunCount = 1;
+            }
+
+            if (currentRunCount ==3 ) {
+                alertCount++;
+            }
+
+            previousSecond = event.getSecond();
+        }
+
+        return alertCount;
     }
 }
